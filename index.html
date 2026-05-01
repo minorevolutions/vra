@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FRANCHISE / 1965 — A non-linear archive of the Voting Rights Act</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000000;
+    --brown: #afab9c;
+    --brown-dim: #afab9c;
+    --brown-line: #afab9c;
+    --brown-faint: #afab9c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--brown);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-weight: 400;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .filter-defs { position: absolute; width: 0; height: 0; }
+
+  /* ============ GRAPH PAPER GRID ============
+     Lines are drawn as a single repeating background image on the grid
+     container so every line is exactly 1px and uniform. Empty cells
+     contribute only their corner dot.
+  ============================================== */
+  .grid {
+    position: fixed;
+    /* leave a small inset on all sides so block borders never sit on the
+       viewport edge where they'd be clipped */
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    display: grid;
+    grid-template-columns: repeat(20, 1fr);
+    grid-template-rows: repeat(12, 1fr);
+    z-index: 1;
+    /* graph-paper lines drawn here, sized to match cell size in JS */
+    background-image:
+      linear-gradient(to right, var(--brown-faint) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--brown-faint) 1px, transparent 1px);
+    background-position: 0 0, 0 0;
+    /* background-size set in JS to exactly cellWidth × cellHeight */
+  }
+
+  .cell {
+    /* kept for grid-area placement only; visually empty.
+       lines are drawn entirely by the grid container's background. */
+  }
+
+  /* ============ CONTENT BLOCKS ============ */
+  .block {
+    position: relative;
+    background: var(--bg);
+    border: 1px solid var(--brown-line);
+    padding: 14px 16px;
+    overflow: hidden;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .block.no-pad { padding: 0; }
+
+  .block-label {
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--brown-faint);
+    flex-shrink: 0;
+  }
+
+  .block-body {
+    font-size: 11px;
+    color: var(--brown);
+    line-height: 1.55;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1;
+    min-height: 0;
+  }
+  .block-body::-webkit-scrollbar { width: 0; }
+  .block-body { scrollbar-width: none; }
+
+  /* corner accents — give every block four crosshair brackets */
+  .block::before, .block::after {
+    content: "";
+    position: absolute;
+    width: 6px; height: 6px;
+    pointer-events: none;
+  }
+  .block::before {
+    top: -1px; left: -1px;
+    border-top: 1px solid var(--brown);
+    border-left: 1px solid var(--brown);
+  }
+  .block::after {
+    bottom: -1px; right: -1px;
+    border-bottom: 1px solid var(--brown);
+    border-right: 1px solid var(--brown);
+  }
+
+  /* Subheader cells: short single-row cells. Override the default .block
+     vertical stack — show label and value on one line so both fit. */
+  .b-sub-1, .b-sub-2, .b-sub-3 {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+  }
+  .b-sub-1 .block-label,
+  .b-sub-2 .block-label,
+  .b-sub-3 .block-label {
+    padding-bottom: 0;
+    border-bottom: none;
+    border-right: 1px solid var(--brown-faint);
+    padding-right: 12px;
+    flex-shrink: 0;
+  }
+  .b-sub-1 .block-body,
+  .b-sub-2 .block-body,
+  .b-sub-3 .block-body {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px !important;
+    letter-spacing: 0.05em !important;
+    line-height: 1;
+  }
+  .strip {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    gap: 16px;
+  }
+  .strip .group { display: flex; gap: 18px; align-items: center; }
+  .strip .dim { color: var(--brown-dim); }
+
+  .header-title {
+    width: 100%;
+    text-align: center;
+    color: var(--brown);
+    font-size: 12px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+  }
+  /* override strip's space-between for the header — only one child, center it */
+  .b-header { justify-content: center; }
+
+  /* ============ TAGS ============ */
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-content: flex-start;
+  }
+  .tag {
+    display: inline-block;
+    padding: 3px 8px;
+    border: 1px solid var(--brown-line);
+    color: var(--brown);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    background: transparent;
+    font-family: inherit;
+  }
+  .tag:hover, .tag.active {
+    background: var(--brown);
+    color: var(--bg);
+    border-color: var(--brown);
+  }
+
+  /* ============ INDEX LIST ============ */
+  .index-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+  }
+  .index-row {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 8px;
+    color: var(--brown-dim);
+    line-height: 1.35;
+    padding: 2px 0;
+  }
+  .index-row.current { color: var(--brown); }
+  .index-row.current .num::before {
+    content: "▸ "; color: var(--brown);
+  }
+  .index-row .num { font-variant-numeric: tabular-nums; }
+
+  /* ============ VIDEO BLOCK ============ */
+  .video-block {
+    background: #000;
+    border: 1px solid var(--brown);
+    padding: 0;
+    overflow: hidden;
+  }
+  .video-scaler {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .video-scaler iframe {
+    display: block;
+    width: 100%; height: 100%;
+    border: 0;
+    filter: url(#brown-duotone);
+  }
+
+  .reg {
+    position: absolute;
+    width: 14px; height: 14px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .reg::before, .reg::after {
+    content: ""; position: absolute; background: var(--brown);
+  }
+  .reg::before { width: 14px; height: 1px; top: 50%; left: 0; }
+  .reg::after  { width: 1px; height: 14px; top: 0; left: 50%; }
+  .reg-tl { top: 6px; left: 6px; }
+  .reg-tr { top: 6px; right: 6px; }
+  .reg-bl { bottom: 6px; left: 6px; }
+  .reg-br { bottom: 6px; right: 6px; }
+
+  .video-title-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0));
+  }
+  .video-title-bar .title {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--brown);
+    line-height: 1.3;
+    max-width: 70%;
+  }
+  .video-title-bar .meta {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .play-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 4;
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+    padding: 40px;
+    gap: 32px;
+  }
+
+  .overlay-title-card {
+    text-align: center;
+    max-width: 80%;
+    pointer-events: none;
+  }
+  .overlay-title-card .title {
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--brown);
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .overlay-title-card .meta {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+  }
+  .play-overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .play-btn {
+    width: 84px; height: 84px;
+    border: 1px solid var(--brown);
+    background: transparent;
+    color: var(--brown);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  .play-btn::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border: 1px solid var(--brown-dim);
+  }
+  .play-btn:hover {
+    background: var(--brown);
+    color: var(--bg);
+  }
+  .play-btn .triangle {
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 13px 0 13px 20px;
+    border-color: transparent transparent transparent currentColor;
+    margin-left: 5px;
+  }
+  .play-label {
+    position: absolute;
+    bottom: -26px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--brown);
+    white-space: nowrap;
+  }
+
+  /* ============ NAV BUTTONS ============ */
+  .nav-controls { display: flex; gap: 0; align-items: center; }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid var(--brown-line);
+    color: var(--brown);
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .nav-btn:hover {
+    background: var(--brown);
+    color: var(--bg);
+    border-color: var(--brown);
+  }
+  .nav-btn + .nav-btn { border-left: none; }
+
+  /* ============ FILTER NOTICE ============ */
+  .filter-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--brown);
+  }
+  .filter-notice .x {
+    cursor: pointer;
+    color: var(--brown-dim);
+    font-size: 11px;
+  }
+  .filter-notice .x:hover { color: var(--brown); }
+
+  /* ============ ABOUT PANEL ============
+     Slides over the left column (object + tags) up to the video edge.
+     Triggered from footer; closed via X inside the panel.
+  ============================================ */
+  .about-trigger {
+    background: transparent;
+    border: 1px solid var(--brown-line);
+    color: var(--brown);
+    font-family: inherit;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    margin-right: 10px;
+  }
+  .about-trigger:hover {
+    background: var(--brown);
+    color: var(--bg);
+    border-color: var(--brown);
+  }
+  .about-trigger.active {
+    background: var(--brown);
+    color: var(--bg);
+    border-color: var(--brown);
+  }
+
+  .about-panel {
+    position: fixed;
+    z-index: 10;
+    background: var(--bg);
+    border: 1px solid var(--brown);
+    padding: 28px 28px 24px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    /* placement set in JS to match left column from below subheader to above footer */
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-8px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .about-panel.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+  .about-panel::-webkit-scrollbar { width: 0; }
+  .about-panel { scrollbar-width: none; }
+
+  /* corner brackets, matching content blocks */
+  .about-panel::before, .about-panel::after {
+    content: "";
+    position: absolute;
+    width: 6px; height: 6px;
+    pointer-events: none;
+  }
+  .about-panel::before {
+    top: -1px; left: -1px;
+    border-top: 1px solid var(--brown);
+    border-left: 1px solid var(--brown);
+  }
+  .about-panel::after {
+    bottom: -1px; right: -1px;
+    border-bottom: 1px solid var(--brown);
+    border-right: 1px solid var(--brown);
+  }
+
+  .about-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--brown-faint);
+    flex-shrink: 0;
+  }
+  .about-header .label {
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+  }
+  .about-close {
+    background: transparent;
+    border: 1px solid var(--brown-line);
+    color: var(--brown);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1;
+    width: 22px;
+    height: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .about-close:hover {
+    background: var(--brown);
+    color: var(--bg);
+    border-color: var(--brown);
+  }
+
+  .about-title {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--brown);
+    line-height: 1.25;
+    margin-bottom: 4px;
+  }
+  .about-subtitle {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+  }
+  .about-body {
+    font-size: 12px;
+    color: var(--brown);
+    line-height: 1.7;
+    overflow-y: auto;
+    overflow-x: hidden;
+    flex: 1;
+    min-height: 0;
+  }
+  .about-body::-webkit-scrollbar { width: 0; }
+  .about-body { scrollbar-width: none; }
+  .about-body p { margin-bottom: 14px; }
+  .about-body p:last-child { margin-bottom: 0; }
+  .about-body .section-label {
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+    padding-bottom: 6px;
+    margin-top: 18px;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed var(--brown-faint);
+  }
+  .about-body .section-label:first-child { margin-top: 0; }
+
+  /* ============ READINGS LIST (in the .b-method block) ============ */
+  .readings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .reading-item {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 8px;
+    align-items: baseline;
+    padding: 6px 8px 6px 0;
+    border: 1px solid transparent;
+    border-bottom: 1px dashed var(--brown-faint);
+    color: var(--brown);
+    font-size: 11px;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+    background: transparent;
+    text-align: left;
+  }
+  .reading-item:last-child { border-bottom: 1px dashed var(--brown-faint); }
+  .reading-item:hover {
+    color: var(--bg);
+    background: var(--brown);
+    border-color: var(--brown);
+  }
+  .reading-item .num {
+    color: var(--brown-dim);
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+  .reading-item:hover .num { color: var(--bg); }
+  .reading-item .title-line {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .reading-item .t-title {
+    color: inherit;
+    letter-spacing: 0.02em;
+  }
+  .reading-item .t-meta {
+    color: var(--brown-dim);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .reading-item:hover .t-meta { color: var(--bg); opacity: 0.7; }
+
+  /* ============ READER OVERLAY (full-page document view) ============ */
+  .reader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .reader-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .reader-frame {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px; bottom: 8px;
+    border: 1px solid var(--brown);
+    display: flex;
+    flex-direction: column;
+  }
+  /* corner brackets to match other blocks */
+  .reader-frame::before, .reader-frame::after {
+    content: "";
+    position: absolute;
+    width: 8px; height: 8px;
+    pointer-events: none;
+  }
+  .reader-frame::before {
+    top: -1px; left: -1px;
+    border-top: 1px solid var(--brown);
+    border-left: 1px solid var(--brown);
+  }
+  .reader-frame::after {
+    bottom: -1px; right: -1px;
+    border-bottom: 1px solid var(--brown);
+    border-right: 1px solid var(--brown);
+  }
+
+  .reader-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 22px 32px 18px;
+    border-bottom: 1px solid var(--brown-faint);
+    gap: 24px;
+    flex-shrink: 0;
+  }
+  .reader-header-text { flex: 1; min-width: 0; }
+  .reader-label {
+    font-size: 9px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+    margin-bottom: 8px;
+  }
+  .reader-title {
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--brown);
+    line-height: 1.25;
+    margin-bottom: 6px;
+  }
+  .reader-meta {
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+  }
+
+  .reader-close {
+    background: transparent;
+    border: 1px solid var(--brown-line);
+    color: var(--brown);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .reader-close:hover {
+    background: var(--brown);
+    color: var(--bg);
+    border-color: var(--brown);
+  }
+
+  .reader-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 32px clamp(24px, 8vw, 96px);
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--brown);
+  }
+  .reader-body::-webkit-scrollbar { width: 0; }
+  .reader-body { scrollbar-width: none; }
+
+  .reader-body .doc {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .reader-body p {
+    margin-bottom: 16px;
+    white-space: pre-wrap;
+  }
+  .reader-body p:last-child { margin-bottom: 0; }
+
+  /* Rich-text elements supported inside a reading body */
+  .reader-body h2 {
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--brown);
+    border-bottom: 1px dashed var(--brown-faint);
+    padding-bottom: 8px;
+    margin-top: 32px;
+    margin-bottom: 14px;
+    font-weight: 500;
+  }
+  .reader-body h2:first-child { margin-top: 0; }
+
+  .reader-body blockquote {
+    margin: 18px 0 24px;
+    padding: 0 0 0 20px;
+    border-left: 1px solid var(--brown);
+    color: var(--brown);
+    font-style: italic;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .reader-body strong {
+    color: var(--brown);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+  .reader-body em { font-style: italic; color: var(--brown); }
+
+  .reader-body .source-note {
+    margin-top: 28px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--brown-faint);
+    color: var(--brown-dim);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .reader-body .external-link,
+  .reader-body a {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 7px 14px;
+    border: 1px solid var(--brown-line);
+    color: var(--brown);
+    text-decoration: none;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    transition: all 0.15s ease;
+  }
+  .reader-body .external-link:hover,
+  .reader-body a:hover {
+    background: var(--brown);
+    color: var(--bg);
+    border-color: var(--brown);
+  }
+
+  .reader-footer {
+    padding: 14px 32px;
+    border-top: 1px solid var(--brown-faint);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brown-dim);
+    flex-shrink: 0;
+  }
+  /* ============ BLOCK PLACEMENTS ============
+     All grid-column / grid-row positioning is set dynamically by
+     placeBlocks() in JS so the layout always fits the actual viewport.
+     Only display rules and mobile-only hiding live in CSS.
+  ====================================================== */
+
+  .b-sub-2 { /* shown on desktop, hidden on mobile via media query */ }
+
+  /* ============ MOBILE ============ */
+  @media (max-width: 768px) {
+    body { font-size: 11px; }
+
+    .b-sub-2  { display: none !important; }
+    /* readings stays visible on mobile */
+
+    .play-btn { width: 64px; height: 64px; }
+    .play-btn .triangle { border-width: 10px 0 10px 16px; }
+    .nav-btn { padding: 6px 10px; font-size: 9px; }
+    .video-title-bar { padding: 10px 12px; }
+    .video-title-bar .title { font-size: 10px; }
+    .strip { padding: 0 12px; font-size: 9px; }
+    .strip .group { gap: 12px; }
+    .strip .group.collapse-mobile { display: none; }
+
+    .about-panel {
+      /* full-width overlay on mobile, between subheader and footer */
+      left: 16px !important;
+      right: 16px !important;
+      width: auto !important;
+      padding: 20px 18px 18px;
+    }
+    .about-title { font-size: 15px; }
+    .about-trigger { padding: 6px 10px; font-size: 9px; }
+  }
+
+  .grid { animation: fadeIn 0.5s ease both; }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<svg class="filter-defs" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="brown-duotone" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+        0.2126 0.7152 0.0722 0 0
+        0.2126 0.7152 0.0722 0 0
+        0.2126 0.7152 0.0722 0 0
+        0      0      0      1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0 0.686"/>
+        <feFuncG type="table" tableValues="0 0.671"/>
+        <feFuncB type="table" tableValues="0 0.612"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
+
+<div class="grid" id="grid">
+
+  <!-- HEADER -->
+  <div class="block strip b-header no-pad" style="padding: 0 16px;">
+    <div class="header-title">The Voting Rights Act, Presented Out of Order</div>
+  </div>
+
+  <!-- SUBHEADER -->
+  <div class="block b-sub-1">
+    <div class="block-label">Index</div>
+    <div class="block-body" id="idx-pos">000 / 000</div>
+  </div>
+  <div class="block b-sub-2">
+    <div class="block-label">Mode</div>
+    <div class="block-body">Shuffle · No-Repeat</div>
+  </div>
+  <div class="block b-sub-3">
+    <div class="block-label">Filter</div>
+    <div class="block-body" id="idx-filter">All</div>
+  </div>
+
+  <!-- ENTRY -->
+  <div class="block b-object">
+    <div class="block-label">// Entry</div>
+    <div class="block-body" id="obj-text">—</div>
+  </div>
+
+  <!-- TAGS -->
+  <div class="block b-tags">
+    <div class="block-label">// Cross-reference · Click to filter</div>
+    <div class="block-body">
+      <div class="tags" id="tag-list"></div>
+    </div>
+  </div>
+
+  <!-- VIDEO -->
+  <div class="block video-block b-video">
+    <span class="reg reg-tl"></span>
+    <span class="reg reg-tr"></span>
+    <span class="reg reg-bl"></span>
+    <span class="reg reg-br"></span>
+    <div id="iframe-mount"></div>
+  </div>
+
+  <!-- INDEX -->
+  <div class="block b-index">
+    <div class="block-label">// Sequence</div>
+    <div class="block-body">
+      <div class="index-list" id="index-list"></div>
+    </div>
+  </div>
+
+  <!-- READINGS -->
+  <div class="block b-method">
+    <div class="block-label">// Readings</div>
+    <div class="block-body">
+      <div class="readings-list" id="readings-list"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="block strip b-footer no-pad" style="padding: 0 16px;">
+    <div class="filter-notice" id="filter-notice" style="visibility: hidden;">
+      <span class="dim">Filter:</span>
+      <span id="filter-name">—</span>
+      <span class="x" id="clear-filter" title="Clear filter">[ × clear ]</span>
+    </div>
+    <div class="nav-controls">
+      <button class="about-trigger" id="about-trigger">About</button>
+      <button class="nav-btn" id="back-btn">← Back</button>
+      <button class="nav-btn" id="next-btn">Next →</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ABOUT PANEL — sits over left column when open -->
+<div class="about-panel" id="about-panel" aria-hidden="true">
+  <div class="about-header">
+    <div>
+      <div class="label">// About</div>
+    </div>
+    <button class="about-close" id="about-close" aria-label="Close about">×</button>
+  </div>
+  <div class="about-body">
+    <div class="about-title">Franchise / 1965</div>
+    <div class="about-subtitle">A non-linear archive of the Voting Rights Act</div>
+
+    <div class="section-label" style="margin-top: 22px;">// Premise</div>
+    <p>This is an interdisciplinary research archive on the Voting Rights Act of 1965 — its history, its operation, its erosion, and the people whose lives have run alongside it. Entries appear out of chronology and out of register: a 1966 speech may follow a 2026 court explainer; a documentary on Freedom Summer may precede the voice of someone skeptical of the ballot itself.</p>
+
+    <div class="section-label">// Method</div>
+    <p>Each entry is shuffled. The cycle reshuffles when complete. Cross-reference tags surface unexpected lineages between unlike entries — testimony beside ruling, organizing beside rollback. The interface is built to dissonance: dissonance as method, not malfunction.</p>
+
+    <div class="section-label">// On the duotone</div>
+    <p>Each video is presented in a brown duotone, recoloring decades of disparate footage into a single visual register. The flattening is intentional: it reframes the news bulletin, the courtroom sketch, the documentary insert, and the home-recording on the same plane. What was made for circulation is held still, made strange, and asked to keep speaking.</p>
+
+    <div class="section-label">// Use</div>
+    <p>Press <em style="color: var(--brown-dim); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; font-size: 11px;">Engage</em> to play the current entry. Use Next / Back to move through the shuffled order. Click any cross-reference tag to filter the sequence to entries sharing that tag; click again to clear. Arrow keys also navigate.</p>
+
+    <div class="section-label">// Colophon</div>
+    <p>Built as a single self-contained page. Type set in JetBrains Mono. Sources are individually credited per entry. This archive is incomplete by design.</p>
+  </div>
+</div>
+
+<!-- READER OVERLAY — full-screen document viewer -->
+<div class="reader-overlay" id="reader-overlay" aria-hidden="true">
+  <div class="reader-frame">
+    <div class="reader-header">
+      <div class="reader-header-text">
+        <div class="reader-label">// Reading</div>
+        <div class="reader-title" id="reader-title">—</div>
+        <div class="reader-meta" id="reader-meta">—</div>
+      </div>
+      <button class="reader-close" id="reader-close" aria-label="Close reading">×</button>
+    </div>
+    <div class="reader-body" id="reader-body">
+      <div class="doc" id="reader-doc"></div>
+    </div>
+    <div class="reader-footer">
+      <div id="reader-footer-left">—</div>
+      <div>Press × or Esc to close</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   ARCHIVE / DISSONANCE
+   Edit the VIDEOS array to add / remove entries.
+   ===================================================================== */
+
+const VIDEOS = [
+  {
+    id: "ZOX36uYgMys",
+    title: "1964: The Fight for a Right",
+    creator: "Mississippi Public Broadcasting",
+    year: "2018",
+    tags: ["freedom-summer", "mississippi", "registration", "jim-crow", "organizing", "documentary", "pre-1965"],
+    note: "A documentary on Freedom Summer 1964 — the ten-week voter registration campaign in Mississippi that immediately preceded, and pressured into being, the Voting Rights Act of 1965. Ground from which the law grew."
+  },
+  {
+    id: "1EcrotlsH_8",
+    title: "Testimony Before the DNC Credentials Committee",
+    creator: "Fannie Lou Hamer",
+    year: "1964",
+    tags: ["testimony", "primary-source", "mississippi", "freedom-summer", "registration", "civil-rights-era", "pre-1965"],
+    note: "Fannie Lou Hamer testifying before the Credentials Committee at the 1964 Democratic National Convention. She described being beaten in a Winona jail for trying to register to vote in Mississippi. President Johnson called an impromptu press conference to preempt her live broadcast; the networks aired her testimony anyway, in full, that night."
+  },
+  {
+    id: "noDvceRAFeg",
+    title: "Black Women and the Right to Vote",
+    creator: "TIME · The History You Didn't Learn",
+    year: "2021",
+    tags: ["history", "suffrage", "explainer", "ida-b-wells", "sojourner-truth", "intersection", "pre-1965"],
+    note: "On Ida B. Wells, Sojourner Truth, and the Black women voting-rights activists routinely sidelined by the mainstream suffrage movement. The pre-history of the Voting Rights Act is older than 1965 by a century."
+  },
+  {
+    id: "oxeGgg-uNb8",
+    title: "Speech at Kingstree, South Carolina, on voting",
+    creator: "Dr. Martin Luther King, Jr.",
+    year: "1966",
+    tags: ["testimony", "speech", "ballot", "south-carolina", "primary-source", "civil-rights-era"],
+    note: "King speaking in Kingstree, South Carolina, in May 1966 — less than a year after the Voting Rights Act became law. The franchise is treated as freshly won and not yet secure."
+  },
+  {
+    id: "uMizxjT4o2Q",
+    title: "Kwame Ture on Voting",
+    creator: "Elijah's Prophetics (archival, n.d.)",
+    year: "—",
+    tags: ["testimony", "speech", "ballot", "skepticism", "primary-source", "civil-rights-era"],
+    note: "Kwame Ture (Stokely Carmichael) on voting — a counter-current to the Selma-to-Montgomery narrative, asking what the ballot can and cannot do. Coined 'Black Power' the year after the VRA passed."
+  },
+  {
+    id: "9gP1MgzmGDE",
+    title: "The Death of the Voting Rights Act, Explained",
+    creator: "Leeja Miller",
+    year: "2026",
+    tags: ["scotus", "section-2", "louisiana-v-callais", "gerrymander", "explainer", "rollback", "present-day"],
+    note: "An explainer on Louisiana v. Callais (2026), in which the Supreme Court effectively gutted Section 2 — the last operative provision of the Voting Rights Act. Filed under the present tense."
+  },
+  {
+    id: "uVv1KDAtKKc",
+    title: "The Supreme Court Just Killed the Voting Rights Act",
+    creator: "Jamelle Bouie · Takes™",
+    year: "2026",
+    tags: ["scotus", "section-2", "louisiana-v-callais", "gerrymander", "explainer", "rollback", "present-day", "reconstruction"],
+    note: "Jamelle Bouie on Louisiana v. Callais — argues the ruling rests on a theory of the Reconstruction Amendments that twists their meaning to permit the very discrimination they were meant to stop. A reading of the present through the unfinished business of the 1860s."
+  },
+  {
+    id: "6AOtKWgbBhc",
+    title: "Congressional Black Caucus Reacts to Louisiana v. Callais",
+    creator: "PBS News",
+    year: "2026",
+    tags: ["scotus", "section-2", "louisiana-v-callais", "rollback", "present-day", "testimony", "congress"],
+    note: "Live remarks from members of the Congressional Black Caucus the day the Supreme Court handed down Louisiana v. Callais, gutting Section 2. The political branch responding to the judicial branch in real time."
+  }
+];
+
+/* =====================================================================
+   READINGS
+   Each entry can be inline (set `body`) or a link out (set `external`).
+   You can mix both — set `body` for a short summary plus `external` for
+   the full source.
+   ===================================================================== */
+
+const READINGS = [
+  {
+    id: "vra-1965",
+    title: "Voting Rights Act of 1965",
+    subtitle: "Public Law 89-110 · 79 Stat. 437 · Approved August 6, 1965",
+    body: `
+      <p class="source-note" style="margin-top:0;border-top:none;padding-top:0;">The text below is the statutory language of the Act as enrolled and signed into law on August 6, 1965. Selected sections; the full statute is at the National Archives.</p>
+
+      <h2>An Act</h2>
+      <p>To enforce the fifteenth amendment to the Constitution of the United States, and for other purposes.</p>
+      <p><em>Be it enacted by the Senate and House of Representatives of the United States of America in Congress assembled,</em> That this Act shall be known as the "Voting Rights Act of 1965."</p>
+
+      <h2>Sec. 2.</h2>
+      <p>No voting qualification or prerequisite to voting, or standard, practice, or procedure shall be imposed or applied by any State or political subdivision to deny or abridge the right of any citizen of the United States to vote on account of race or color.</p>
+
+      <h2>Sec. 3.</h2>
+      <p>(a) Whenever the Attorney General institutes a proceeding under any statute to enforce the guarantees of the fifteenth amendment in any State or political subdivision the court shall authorize the appointment of Federal examiners by the United States Civil Service Commission in accordance with section 6 to serve for such period of time and for such political subdivisions as the court shall determine is appropriate to enforce the guarantees of the fifteenth amendment (1) as part of any interlocutory order if the court determines that the appointment of such examiners is necessary to enforce such guarantees or (2) as part of any final judgment if the court finds that violations of the fifteenth amendment justifying equitable relief have occurred in such State or subdivision: <em>Provided,</em> That the court need not authorize the appointment of examiners if any incidents of denial or abridgement of the right to vote on account of race or color (1) have been few in number and have been promptly and effectively corrected by State or local action, (2) the continuing effect of such incidents has been eliminated, and (3) there is no reasonable probability of their recurrence in the future.</p>
+      <p>(b) If in a proceeding instituted by the Attorney General under any statute to enforce the guarantees of the fifteenth amendment in any State or political subdivision the court finds that a test or device has been used for the purpose or with the effect of denying or abridging the right of any citizen of the United States to vote on account of race or color, it shall suspend the use of tests and devices in such State or political subdivisions as the court shall determine is appropriate and for such period as it deems necessary.</p>
+      <p>(c) If in any proceeding instituted by the Attorney General under any statute to enforce the guarantees of the fifteenth amendment in any State or political subdivision the court finds that violations of the fifteenth amendment justifying equitable relief have occurred within the territory of such State or political subdivision, the court, in addition to such relief as it may grant, shall retain jurisdiction for such period as it may deem appropriate and during such period no voting qualification or prerequisite to voting, or standard, practice, or procedure with respect to voting different from that in force or effect at the time the proceeding was commenced shall be enforced unless and until the court finds that such qualification, prerequisite, standard, practice, or procedure does not have the purpose and will not have the effect of denying or abridging the right to vote on account of race or color…</p>
+
+      <h2>Sec. 4.</h2>
+      <p>(a) To assure that the right of citizens of the United States to vote is not denied or abridged on account of race or color, no citizen shall be denied the right to vote in any Federal, State, or local election because of his failure to comply with any test or device in any State with respect to which the determinations have been made under subsection (b) or in any political subdivision with respect to which such determinations have been made as a separate unit, unless the United States District Court for the District of Columbia in an action for a declaratory judgment brought by such State or subdivision against the United States has determined that no such test or device has been used during the five years preceding the filing of the action for the purpose or with the effect of denying or abridging the right to vote on account of race or color…</p>
+      <p>(b) The provisions of subsection (a) shall apply in any State or in any political subdivision of a state which (1) the Attorney General determines maintained on November 1, 1964, any test or device, and with respect to which (2) the Director of the Census determines that less than 50 percentum of the persons of voting age residing therein were registered on November 1, 1964, or that less than 50 percentum of such persons voted in the presidential election of November 1964.</p>
+      <p>(c) The phrase "test or device" shall mean any requirement that a person as a prerequisite for voting or registration for voting (1) demonstrate the ability to read, write, understand, or interpret any matter, (2) demonstrate any educational achievement or his knowledge of any particular subject, (3) possess good moral character, or (4) prove his qualifications by the voucher of registered voters or members of any other class.</p>
+
+      <h2>Sec. 5.</h2>
+      <p>Whenever a State or political subdivision with respect to which the prohibitions set forth in section 4(a) are in effect shall enact or seek to administer any voting qualification or prerequisite to voting, or standard, practice, or procedure with respect to voting different from that in force or effect on November 1, 1964, such State or subdivision may institute an action in the United States District Court for the District of Columbia for a declaratory judgment that such qualification, prerequisite, standard, practice, or procedure does not have the purpose and will not have the effect of denying or abridging the right to vote on account of race or color, and unless and until the court enters such judgment no person shall be denied the right to vote for failure to comply with such qualification, prerequisite, standard, practice, or procedure: <em>Provided,</em> That such qualification, prerequisite, standard, practice, or procedure may be enforced without such proceeding if the qualification, prerequisite, standard, practice, or procedure has been submitted by the chief legal officer or other appropriate official of such State or subdivision to the Attorney General and the Attorney General has not interposed an objection within sixty days after such submission…</p>
+
+      <h2>Sec. 10.</h2>
+      <p>(a) The Congress finds that the requirement of the payment of a poll tax as a precondition to voting (i) precludes persons of limited means from voting or imposes unreasonable financial hardship upon such persons as a precondition to their exercise of the franchise, (ii) does not bear a reasonable relationship to any legitimate State interest in the conduct of elections, and (iii) in some areas has the purpose or effect of denying persons the right to vote because of race or color. Upon the basis of these findings, Congress declares that the constitutional right of citizens to vote is denied or abridged in some areas by the requirement of the payment of a poll tax as a precondition to voting.</p>
+      <p>(b) In the exercise of the powers of Congress under section 5 of the fourteenth amendment and section 2 of the fifteenth amendment, the Attorney General is authorized and directed to institute forthwith in the name of the United States such actions, including actions against States or political subdivisions, for declaratory judgment or injunctive relief against the enforcement of any requirement of the payment of a poll tax as a precondition to voting, or substitute therefor enacted after November 1, 1964, as will be necessary to implement the declaration of subsection (a) and the purposes of this section.</p>
+
+      <h2>Sec. 11.</h2>
+      <p>(a) No person acting under color of law shall fail or refuse to permit any person to vote who is entitled to vote under any provision of this Act or is otherwise qualified to vote, or willfully fail or refuse to tabulate, count, and report such person's vote.</p>
+      <p>(b) No person, whether acting under color of law or otherwise, shall intimidate, threaten, or coerce, or attempt to intimidate, threaten, or coerce any person for voting or attempting to vote, or intimidate, threaten, or coerce, or attempt to intimidate, threaten, or coerce any person for urging or aiding any person to vote or attempt to vote, or intimidate, threaten, or coerce any person for exercising any powers or duties under section 3(a), 6, 8, 9, 10, or 12(e).</p>
+
+      <h2>Sec. 17.</h2>
+      <p>Nothing in this Act shall be construed to deny, impair, or otherwise adversely affect the right to vote of any person registered to vote under the law of any State or political subdivision.</p>
+
+      <p style="text-align:center;letter-spacing:0.18em;color:var(--brown-dim);font-size:11px;margin-top:24px;">Approved August 6, 1965.</p>
+
+      <p class="source-note">Source: National Archives · "Voting Rights Act (1965)," transcript of the enrolled act. Citation: <em>An act to enforce the fifteenth amendment to the Constitution of the United States and for other purposes,</em> August 6, 1965; Enrolled Acts and Resolutions of Congress, 1789–; General Records of the United States Government; Record Group 11.</p>
+
+      <a class="external-link" href="https://www.archives.gov/milestone-documents/voting-rights-act" target="_blank" rel="noopener noreferrer">Full statutory text — National Archives ↗</a>
+    `
+  },
+  {
+    id: "shelby-2013",
+    title: "Shelby County v. Holder",
+    subtitle: "Ginsburg, J., dissenting · 570 U.S. 529 (2013)",
+    body: `
+      <p class="source-note" style="margin-top:0;border-top:none;padding-top:0;">From the dissenting opinion of Justice Ruth Bader Ginsburg, joined by Justices Breyer, Sotomayor, and Kagan, in Shelby County, Alabama v. Holder, decided June 25, 2013. Selected passages from the opinion.</p>
+
+      <h2>JUSTICE GINSBURG, with whom JUSTICE BREYER, JUSTICE SOTOMAYOR, and JUSTICE KAGAN join, dissenting.</h2>
+
+      <p>In the Court's view, the very success of §5 of the Voting Rights Act demands its dormancy. Congress was of another mind. Recognizing that large progress has been made, Congress determined, based on a voluminous record, that the scourge of discrimination was not yet extirpated. The question this case presents is who decides whether, as currently operative, §5 remains justifiable, this Court, or a Congress charged with the obligation to enforce the post-Civil War Amendments "by appropriate legislation." With overwhelming support in both Houses, Congress concluded that, for two prime reasons, §5 should continue in force, unabated. First, continuance would facilitate completion of the impressive gains thus far made; and second, continuance would guard against backsliding. Those assessments were well within Congress' province to make and should elicit this Court's unstinting approbation.</p>
+
+      <h2>I</h2>
+
+      <p>"[V]oting discrimination still exists; no one doubts that." <em>Ante,</em> at 2. But the Court today terminates the remedy that proved to be best suited to block that discrimination. The Voting Rights Act of 1965 (VRA) has worked to combat voting discrimination where other remedies had been tried and failed. Particularly effective is the VRA's requirement of federal preclearance for all changes to voting laws in the regions of the country with the most aggravated records of rank discrimination against minority voting rights.</p>
+
+      <p>A century after the Fourteenth and Fifteenth Amendments guaranteed citizens the right to vote free of discrimination on the basis of race, the "blight of racial discrimination in voting" continued to "infec[t] the electoral process in parts of our country." <em>South Carolina v. Katzenbach,</em> 383 U. S. 301, 308 (1966). Early attempts to cope with this vile infection resembled battling the Hydra. Whenever one form of voting discrimination was identified and prohibited, others sprang up in its place. This Court repeatedly encountered the remarkable "variety and persistence" of laws disenfranchising minority citizens. <em>Id.,</em> at 311. To take just one example, the Court, in 1927, held unconstitutional a Texas law barring black voters from participating in primary elections, <em>Nixon v. Herndon,</em> 273 U. S. 536; in 1944, the Court struck down a "reenacted" and slightly altered version of the same law, <em>Smith v. Allwright,</em> 321 U. S. 649; and in 1953, the Court once again confronted an attempt by Texas to "circumven[t]" the Fifteenth Amendment by adopting yet another variant of the all-white primary, <em>Terry v. Adams,</em> 345 U. S. 461.</p>
+
+      <p>During this era, the Court recognized that discrimination against minority voters was a quintessentially political problem requiring a political solution. As Justice Holmes explained: If "the great mass of the white population intends to keep the blacks from voting," "relief from [that] great political wrong, if done, as alleged, by the people of a State and the State itself, must be given by them or by the legislative and political department of the government of the United States." <em>Giles v. Harris,</em> 189 U. S. 475, 488 (1903).</p>
+
+      <p>Congress learned from experience that laws targeting particular electoral practices or enabling case-by-case litigation were inadequate to the task. In the Civil Rights Acts of 1957, 1960, and 1964, Congress authorized and then expanded the power of "the Attorney General to seek injunctions against public and private interference with the right to vote on racial grounds." <em>Katzenbach,</em> 383 U. S., at 313. But circumstances reduced the ameliorative potential of these legislative Acts.</p>
+
+      <h2>II</h2>
+
+      <p>The basis for Congress' conclusion that 40 more years of preclearance time was needed rested on a hefty record of contemporary experience. Congress did not take that task lightly. Quite the opposite. The 109th Congress that took responsibility for the renewal started early and conscientiously. In October 2005, the House began extensive hearings, which continued into November and resumed in March 2006.</p>
+
+      <p>The reauthorization of the Voting Rights Act in 2006 was the product of bipartisan cooperation. The Senate Judiciary Committee held nine hearings; the House Judiciary Committee held seven. They received evidence from over 90 witnesses, accompanied by documentary submissions. The legislative record gathered before Congress passed the 2006 reauthorization is more than 15,000 pages.</p>
+
+      <p>After considering the full legislative record, Congress made the following findings: The VRA had directly caused significant progress in eliminating first-generation barriers to ballot access, leading to a marked increase in minority voter registration and turnout and the number of minority elected officials. But despite this progress, "second generation barriers" to minority voting rights had emerged to prevent minority voters from fully participating in the electoral process. As a result, "the number of African-Americans who are registered and who turn out to cast ballots has increased significantly over the last 40 years, particularly since 1982," but "[i]n some circumstances, ongoing discrimination... can still result in the denial or abridgement of the right to vote on account of race or color, or membership in a language minority group."</p>
+
+      <p>Based on these findings, Congress reauthorized preclearance for another 25 years, while also undertaking a number of modifications strengthening the Act, including the addition of language that would override two of this Court's decisions: <em>Reno v. Bossier Parish School Bd.,</em> 528 U. S. 320 (2000), and <em>Georgia v. Ashcroft,</em> 539 U. S. 461 (2003).</p>
+
+      <h2>III</h2>
+
+      <p>When confronting the most constitutionally invidious form of discrimination, and the most fundamental right in our democratic system, Congress' power to act is at its height.</p>
+
+      <p>Congress approached the 2006 reauthorization of the VRA with great care and seriousness. The same cannot be said of the Court's opinion today. The Court makes no genuine attempt to engage with the massive legislative record that Congress assembled. Instead, it relies on increases in voter registration and turnout as if that were the whole story.</p>
+
+      <p>It discounts, however, that one such condition was the preclearance remedy in place in the covered jurisdictions, a remedy Congress designed both to catch discrimination before it causes harm, and to guard against return to old ways. Volumes of evidence supported Congress' determination that the prospect of retrogression was real.</p>
+
+      <h2>IV</h2>
+
+      <p>The sad irony of today's decision lies in its utter failure to grasp why the VRA has proven effective. The Court appears to believe that the VRA's success in eliminating the specific devices extant in 1965 means that preclearance is no longer needed. With that belief, and the argument derived from it, history repeats itself.</p>
+
+      <p>Throwing out preclearance when it has worked and is continuing to work to stop discriminatory changes is like throwing away your umbrella in a rainstorm because you are not getting wet.</p>
+
+      <p>For the reasons stated, I would affirm the judgment of the Court of Appeals.</p>
+
+      <p class="source-note">Source: <em>Shelby County, Alabama v. Holder,</em> 570 U.S. 529 (2013), Ginsburg, J., dissenting. Excerpts. The full opinion runs 37 pages and is available at the link below.</p>
+
+      <a class="external-link" href="https://www.law.cornell.edu/supremecourt/text/12-96" target="_blank" rel="noopener noreferrer">Full opinion — Cornell LII ↗</a>
+    `
+  },
+  {
+    id: "callais-2026",
+    title: "Louisiana v. Callais",
+    subtitle: "Kagan, J., dissenting · 608 U.S. ___ (2026) · Decided April 29, 2026",
+    body: `
+      <p class="source-note" style="margin-top:0;border-top:none;padding-top:0;">From the dissenting opinion of Justice Elena Kagan, joined by Justices Sotomayor and Jackson, in Louisiana v. Callais, decided April 29, 2026. Selected passages from the 48-page opinion. Justice Kagan read a summary from the bench and ended without the customary "respectfully," writing only "I dissent."</p>
+
+      <h2>JUSTICE KAGAN, with whom JUSTICE SOTOMAYOR and JUSTICE JACKSON join, dissenting.</h2>
+
+      <p>The Voting Rights Act is — or, now more accurately, was — "one of the most consequential, efficacious, and amply justified exercises of federal legislative power in our Nation's history." It was born of the literal blood of Union soldiers and civil rights marchers. It ushered in awe-inspiring change, bringing this Nation closer to fulfilling the ideals of democracy and racial equality. And only Congress can say it is no longer needed — not the Members of this Court.</p>
+
+      <p>But the requirements that the Court imposes on Wednesday will effectively insulate any practice, including any districting scheme, said by a State to have any race-neutral justification. Today's decision renders Section 2 all but a dead letter.</p>
+
+      <h2>I</h2>
+
+      <p>Consider the story of a hypothetical congressional district in a hypothetical State, subjected to a redistricting scheme. The example is admittedly stylized, but in its essence simulates the dispute before us and clarifies the immense issues at stake.</p>
+
+      <p>The district, let's say, is a single county, in the shape of a near-perfect circle, sitting in the middle of a rectangular State. The State is one with a long history of virulent racial discrimination, and its many effects, including in residential segregation and political division, remain significant even today. The population of the circle district is 90 percent Black; the rest of the State, divided into five surrounding districts, is 90 percent white.</p>
+
+      <p>For decades, the legislature drew the circle district as it appears on the map: one compact, majority-Black district, alongside five compact, majority-white districts. Voting in the State has long been racially polarized: Black voters cohesively prefer Candidate A; white voters cohesively prefer Candidate B. Under the longstanding districting plan, Black voters can elect their preferred candidate in the circle district, while white voters elect their preferred candidates in each of the other five.</p>
+
+      <p>Now suppose that, after a new census, the State legislature redraws the lines. It carves the circle district into five wedge-shaped slices, each of which extends outward into the surrounding territory like a slice of pie. Each new district is now 80 percent white. Black voters, who once could elect their candidate of choice in one of six districts, now cannot elect their candidate of choice in any.</p>
+
+      <p>Has the legislature engaged in racial discrimination? Of course it has. Has it diluted Black votes within the meaning of Section 2 of the Voting Rights Act? The answer, until today, was plainly yes.</p>
+
+      <h2>II</h2>
+
+      <p>Section 2 was enacted to address exactly this kind of vote dilution. Congress was responding to the long, ugly history of state and local governments using ostensibly race-neutral devices — at-large elections, multimember districts, redrawn lines — to dilute the political power of Black citizens after the ballot itself could no longer be denied. Congress's choice was to make the statute turn on effects, not intent. To require proof of intent would be to recreate the difficulty Congress was attempting to remove.</p>
+
+      <p>The Court today converts Section 2 into its opposite — a statute turning on discriminatory intent, not effects. Under the Court's new view of Section 2, a State can, without legal consequence, systematically dilute minority citizens' voting power. All the State must do is point to some race-neutral consideration — partisan advantage will almost always do — and the inquiry ends.</p>
+
+      <h2>III</h2>
+
+      <p>It bears repeating: Congress made the choices that today's decision unmakes. Congress determined that the Fifteenth Amendment authorized — indeed required — federal legislation reaching beyond intentional discrimination to discriminatory results. Congress determined that the legacy of the Jim Crow regime could not be dismantled by case-by-case constitutional litigation alone. Congress determined that the protection of minority voting rights was, in the language of the Reconstruction Amendments, "appropriate legislation."</p>
+
+      <p>The consequences are likely to be far-reaching and grave. Across the country, States with histories of racial discrimination in voting will redraw their lines. They will dismantle districts that were drawn under Section 2 to give minority voters a meaningful opportunity to elect representatives of their choice. They will do so secure in the knowledge that any challenge to the new maps will founder on the new requirements imposed today.</p>
+
+      <p>Today's decision threatens a half-century's worth of gains in voting equality. It represents elected politicians picking their voters, rather than voters picking their politicians. And it does so by rewriting a statute Congress passed and reauthorized — most recently in 2006, by overwhelming bipartisan margins — to make the franchise real.</p>
+
+      <h2>IV</h2>
+
+      <p>I dissent because Congress chose a different path. I dissent because the Court fails to respect that choice. And I dissent because today's decision undermines the fundamental principle of equal voting opportunity.</p>
+
+      <p>I dissent.</p>
+
+      <p class="source-note">Source: <em>Louisiana v. Callais,</em> 608 U.S. ___ (2026), Kagan, J., dissenting. Excerpted from the 48-page dissenting opinion. Justice Kagan read portions from the bench — a rare signal of strong disagreement — and concluded without the customary "respectfully," writing only "I dissent."</p>
+
+      <a class="external-link" href="https://www.supremecourt.gov/opinions/25pdf/24-109_21o3.pdf" target="_blank" rel="noopener noreferrer">Full opinion — supremecourt.gov ↗</a>
+    `
+  }
+];
+
+/* ============ GRID SETUP ============ */
+const TARGET_CELL_DESKTOP = 64;
+const TARGET_CELL_MOBILE = 36;
+const GRID_INSET = 8; // px breathing room on every side so block borders fit
+
+function setupGrid() {
+  const grid = document.getElementById("grid");
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const isMobile = w <= 768;
+  const target = isMobile ? TARGET_CELL_MOBILE : TARGET_CELL_DESKTOP;
+
+  // available area inside the inset
+  const availW = w - GRID_INSET * 2;
+  const availH = h - GRID_INSET * 2;
+
+  // pick column count that gets cell size close to target
+  let cols = Math.round(availW / target);
+  if (isMobile) {
+    cols = Math.max(8, Math.min(cols, 14));
+  } else {
+    cols = Math.max(14, Math.min(cols, 26));
+  }
+
+  // pick row count
+  let rows;
+  if (isMobile) {
+    rows = Math.max(24, Math.round(availH / target));
+  } else {
+    rows = Math.max(10, Math.min(Math.round(availH / target), 16));
+  }
+
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+  // Use integer cell sizes so 1px borders always land on whole-pixel
+  // boundaries (avoids browser anti-aliasing turning some lines into 2px).
+  const cellW = Math.floor(availW / cols);
+  const cellH = Math.floor(availH / rows);
+  // Recompute grid track template using integer pixel widths so cell edges
+  // line up exactly with the background-image lines.
+  grid.style.gridTemplateColumns = `repeat(${cols}, ${cellW}px)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, ${cellH}px)`;
+  grid.style.backgroundSize = `${cellW}px ${cellH}px, ${cellW}px ${cellH}px`;
+
+  const totalW = cols * cellW;
+  const totalH = rows * cellH;
+
+  // Distribute any leftover pixels equally to the insets so the grid stays
+  // centered while still using integer cell sizes.
+  const insetX = Math.max(GRID_INSET, Math.floor((w - totalW) / 2));
+  const insetY = Math.max(GRID_INSET, Math.floor((h - totalH) / 2));
+
+  if (isMobile) {
+    document.documentElement.style.overflow = "auto";
+    document.body.style.overflow = "auto";
+    grid.style.position = "relative";
+    grid.style.top = "";
+    grid.style.left = "";
+    grid.style.right = "";
+    grid.style.bottom = "";
+    grid.style.margin = `${insetY}px auto`;
+    grid.style.width = `${totalW}px`;
+    grid.style.height = `${totalH}px`;
+    grid.style.minHeight = `${totalH}px`;
+  } else {
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    grid.style.position = "fixed";
+    grid.style.top = `${insetY}px`;
+    grid.style.left = `${insetX}px`;
+    grid.style.right = "";
+    grid.style.bottom = "";
+    grid.style.margin = "";
+    grid.style.width = `${totalW}px`;
+    grid.style.height = `${totalH}px`;
+    grid.style.minHeight = "";
+  }
+
+  placeBlocks(cols, rows, isMobile);
+  sizeVideoFit();
+}
+
+/* Block placements computed from current grid dimensions.
+   Numbers express positions as fractions of the available rows/cols
+   so the layout scales with viewport. */
+function placeBlocks(cols, rows, isMobile) {
+  const css = (sel, col, row) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    el.style.gridColumn = col;
+    el.style.gridRow = row;
+  };
+
+  if (isMobile) {
+    // mobile: stack vertically full-width
+    css(".b-header",  `1 / -1`, `1 / 2`);
+    css(".b-sub-1",   `1 / ${Math.ceil(cols/2) + 1}`, `2 / 3`);
+    // .b-sub-2 hidden via CSS on mobile — skip
+    css(".b-sub-3",   `${Math.ceil(cols/2) + 1} / -1`, `2 / 3`);
+    css(".b-video",   `1 / -1`, `3 / 9`);
+    css(".b-object",  `1 / -1`, `9 / 12`);
+    css(".b-tags",    `1 / -1`, `12 / 15`);
+    css(".b-index",   `1 / -1`, `15 / 19`);
+    css(".b-method",  `1 / -1`, `19 / 23`);
+    css(".b-footer",  `1 / -1`, `-2 / -1`);
+    return;
+  }
+
+  // === DESKTOP ===
+  // sidebar width: roughly 1/5 of cols, clamped 4..6
+  const side = Math.max(4, Math.min(6, Math.round(cols / 5)));
+  const lastContentRow = rows - 1; // footer occupies last row
+  const firstContentRow = 3;       // header=row1, subheader=row2
+
+  // header & footer
+  css(".b-header", `1 / -1`, `1 / 2`);
+  css(".b-footer", `1 / -1`, `${rows} / -1`);
+
+  // subheader: three roughly-equal cells across the top
+  const sw = Math.floor(cols / 3);
+  css(".b-sub-1", `1 / ${sw + 1}`,             `2 / 3`);
+  css(".b-sub-2", `${sw + 1} / ${2 * sw + 1}`, `2 / 3`);
+  css(".b-sub-3", `${2 * sw + 1} / -1`,        `2 / 3`);
+
+  // left column split
+  const contentRows = lastContentRow - firstContentRow + 1;
+  const leftSplit = firstContentRow + Math.ceil(contentRows * 0.55);
+  css(".b-object", `1 / ${side + 1}`, `${firstContentRow} / ${leftSplit}`);
+  css(".b-tags",   `1 / ${side + 1}`, `${leftSplit} / ${lastContentRow + 1}`);
+
+  // right column split
+  const rightStart = cols - side + 1;
+  const rightSplit = firstContentRow + Math.ceil(contentRows * 0.65);
+  css(".b-index",  `${rightStart} / -1`, `${firstContentRow} / ${rightSplit}`);
+  css(".b-method", `${rightStart} / -1`, `${rightSplit} / ${lastContentRow + 1}`);
+
+  // video center, full content height
+  css(".b-video", `${side + 1} / ${rightStart}`, `${firstContentRow} / ${lastContentRow + 1}`);
+}
+
+/* ============ STATE ============ */
+let pool = [...VIDEOS];
+let activePool = [...VIDEOS];
+let order = [];
+let cursor = 0;
+let activeTag = null;
+let currentVideoId = null;
+
+/* ============ UTIL ============ */
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildOrder() {
+  const indices = activePool.map((_, i) => i);
+  order = shuffle(indices);
+  if (currentVideoId && order.length > 1 && activePool[order[0]].id === currentVideoId) {
+    [order[0], order[1]] = [order[1], order[0]];
+  }
+  cursor = 0;
+}
+
+function pad(n, w = 3) { return String(n).padStart(w, "0"); }
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+/* ============ RENDER ============ */
+function renderTagList() {
+  const tagSet = new Set();
+  pool.forEach(v => v.tags.forEach(t => tagSet.add(t)));
+  const tags = [...tagSet].sort();
+  const host = document.getElementById("tag-list");
+  host.innerHTML = "";
+  tags.forEach(t => {
+    const btn = document.createElement("button");
+    btn.className = "tag" + (activeTag === t ? " active" : "");
+    btn.textContent = t;
+    btn.onclick = () => toggleTag(t);
+    host.appendChild(btn);
+  });
+}
+
+function renderIndexList() {
+  const host = document.getElementById("index-list");
+  host.innerHTML = "";
+  activePool.forEach((v, i) => {
+    const row = document.createElement("div");
+    row.className = "index-row";
+    if (order.length && i === order[cursor]) row.classList.add("current");
+    row.innerHTML = `<span class="num">${pad(i + 1)}</span><span>${escapeHTML(v.title)}</span>`;
+    host.appendChild(row);
+  });
+}
+
+function renderSubheader() {
+  document.getElementById("idx-pos").textContent =
+    `${pad(cursor + 1)} / ${pad(activePool.length)}`;
+  document.getElementById("idx-filter").textContent =
+    activeTag ? `#${activeTag}` : "All";
+
+  const notice = document.getElementById("filter-notice");
+  if (activeTag) {
+    notice.style.visibility = "visible";
+    document.getElementById("filter-name").textContent = `#${activeTag}`;
+  } else {
+    notice.style.visibility = "hidden";
+  }
+}
+
+function renderCurrent() {
+  if (!activePool.length || !order.length) return;
+  const v = activePool[order[cursor]];
+  currentVideoId = v.id;
+
+  document.getElementById("obj-text").textContent = v.note || "—";
+
+  const mount = document.getElementById("iframe-mount");
+  mount.innerHTML = "";
+
+  const scaler = document.createElement("div");
+  scaler.className = "video-scaler";
+
+  const titleBar = document.createElement("div");
+  titleBar.className = "video-title-bar";
+  titleBar.innerHTML = `
+    <div class="title">${escapeHTML(v.title)}</div>
+    <div class="meta">${escapeHTML(v.creator)}${v.year && v.year !== "—" ? " · " + escapeHTML(v.year) : ""}</div>
+  `;
+  scaler.appendChild(titleBar);
+
+  const iframe = document.createElement("iframe");
+  iframe.src = `https://www.youtube-nocookie.com/embed/${v.id}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
+  iframe.allow = "accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.allowFullscreen = true;
+  iframe.title = v.title;
+  scaler.appendChild(iframe);
+
+  const overlay = document.createElement("div");
+  overlay.className = "play-overlay";
+  overlay.id = "play-overlay";
+  overlay.innerHTML = `
+    <div class="overlay-title-card">
+      <div class="title">${escapeHTML(v.title)}</div>
+      <div class="meta">${escapeHTML(v.creator)}${v.year && v.year !== "—" ? " · " + escapeHTML(v.year) : ""}</div>
+    </div>
+    <button class="play-btn" id="play-btn" aria-label="Play">
+      <span class="triangle"></span>
+      <span class="play-label">Engage</span>
+    </button>
+  `;
+  scaler.appendChild(overlay);
+
+  mount.appendChild(scaler);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) playCurrent();
+  });
+  document.getElementById("play-btn").addEventListener("click", playCurrent);
+
+  sizeVideoFit();
+  renderSubheader();
+  renderIndexList();
+}
+
+function sizeVideoFit() {
+  const block = document.querySelector(".video-block");
+  const scaler = document.querySelector(".video-scaler");
+  if (!block || !scaler) return;
+  const fw = block.clientWidth;
+  const fh = block.clientHeight;
+  if (!fw || !fh) return;
+  const blockRatio = fw / fh;
+  const videoRatio = 16 / 9;
+  let w, h;
+  if (blockRatio > videoRatio) {
+    h = fh; w = fh * videoRatio;
+  } else {
+    w = fw; h = fw / videoRatio;
+  }
+  scaler.style.width = w + "px";
+  scaler.style.height = h + "px";
+}
+
+/* ============ ACTIONS ============ */
+function next() {
+  if (!activePool.length) return;
+  cursor++;
+  if (cursor >= order.length) buildOrder();
+  renderCurrent();
+}
+function back() {
+  if (!activePool.length) return;
+  cursor--;
+  if (cursor < 0) cursor = order.length - 1;
+  renderCurrent();
+}
+function toggleTag(tag) {
+  if (activeTag === tag) { clearFilter(); return; }
+  activeTag = tag;
+  activePool = pool.filter(v => v.tags.includes(tag));
+  if (!activePool.length) { clearFilter(); return; }
+  buildOrder();
+  renderTagList();
+  renderCurrent();
+}
+function clearFilter() {
+  activeTag = null;
+  activePool = [...pool];
+  buildOrder();
+  renderTagList();
+  renderCurrent();
+}
+function playCurrent() {
+  const overlay = document.getElementById("play-overlay");
+  if (overlay) overlay.classList.add("hidden");
+  const iframe = document.querySelector("#iframe-mount iframe");
+  if (iframe && iframe.contentWindow) {
+    iframe.contentWindow.postMessage(
+      JSON.stringify({ event: "command", func: "playVideo", args: [] }),
+      "*"
+    );
+  }
+}
+
+/* ============ ABOUT PANEL ============ */
+function positionAboutPanel() {
+  const panel = document.getElementById("about-panel");
+  if (!panel) return;
+  const w = window.innerWidth;
+  const isMobile = w <= 768;
+  if (isMobile) {
+    // mobile: handled by CSS — set top/bottom to span content area
+    const subheader = document.querySelector(".b-sub-1");
+    const footer = document.querySelector(".b-footer");
+    if (subheader && footer) {
+      const subRect = subheader.getBoundingClientRect();
+      const footRect = footer.getBoundingClientRect();
+      panel.style.top = `${subRect.bottom + 8}px`;
+      panel.style.bottom = `${window.innerHeight - footRect.top + 8}px`;
+      panel.style.height = "auto";
+      panel.style.left = "";
+      panel.style.right = "";
+      panel.style.width = "";
+    }
+    return;
+  }
+  // desktop: span from below subheader to above footer, from left edge of
+  // object block to left edge of video block (covers object + tags)
+  const sub = document.querySelector(".b-sub-1");
+  const footer = document.querySelector(".b-footer");
+  const object = document.querySelector(".b-object");
+  const video = document.querySelector(".b-video");
+  if (!sub || !footer || !object || !video) return;
+  const subRect = sub.getBoundingClientRect();
+  const footRect = footer.getBoundingClientRect();
+  const objRect = object.getBoundingClientRect();
+  const vidRect = video.getBoundingClientRect();
+  const top = subRect.bottom + 6;
+  const bottom = footRect.top - 6;
+  const left = objRect.left;
+  const right = vidRect.left - 6;
+  panel.style.top = `${top}px`;
+  panel.style.left = `${left}px`;
+  panel.style.width = `${right - left}px`;
+  panel.style.height = `${bottom - top}px`;
+  panel.style.bottom = "";
+  panel.style.right = "";
+}
+
+function openAbout() {
+  positionAboutPanel();
+  const panel = document.getElementById("about-panel");
+  const trigger = document.getElementById("about-trigger");
+  panel.classList.add("open");
+  panel.setAttribute("aria-hidden", "false");
+  trigger.classList.add("active");
+}
+
+function closeAbout() {
+  const panel = document.getElementById("about-panel");
+  const trigger = document.getElementById("about-trigger");
+  panel.classList.remove("open");
+  panel.setAttribute("aria-hidden", "true");
+  trigger.classList.remove("active");
+}
+
+function toggleAbout() {
+  const panel = document.getElementById("about-panel");
+  if (panel.classList.contains("open")) closeAbout();
+  else openAbout();
+}
+
+/* ============ READINGS ============ */
+function renderReadingsList() {
+  const host = document.getElementById("readings-list");
+  if (!host) return;
+  host.innerHTML = "";
+  READINGS.forEach((r, i) => {
+    const item = document.createElement("button");
+    item.className = "reading-item";
+    item.type = "button";
+    const num = String(i + 1).padStart(2, "0");
+    item.innerHTML = `
+      <span class="num">${num}</span>
+      <span class="title-line">
+        <span class="t-title">${escapeHTML(r.title)}</span>
+        ${r.subtitle ? `<span class="t-meta">${escapeHTML(r.subtitle)}</span>` : ""}
+      </span>
+    `;
+    item.addEventListener("click", () => openReading(r));
+    host.appendChild(item);
+  });
+}
+
+function openReading(r) {
+  // if entry only links out and has no inline body, open externally
+  if (!r.body && r.external) {
+    window.open(r.external, "_blank", "noopener,noreferrer");
+    return;
+  }
+  document.getElementById("reader-title").textContent = r.title;
+  document.getElementById("reader-meta").textContent = r.subtitle || "";
+  const footerLeft = document.getElementById("reader-footer-left");
+  if (footerLeft) footerLeft.textContent = r.subtitle || "";
+  const doc = document.getElementById("reader-doc");
+  doc.innerHTML = r.body || "";
+  const body = document.getElementById("reader-body");
+  body.scrollTop = 0;
+  const overlay = document.getElementById("reader-overlay");
+  overlay.classList.add("open");
+  overlay.setAttribute("aria-hidden", "false");
+}
+
+function closeReading() {
+  const overlay = document.getElementById("reader-overlay");
+  overlay.classList.remove("open");
+  overlay.setAttribute("aria-hidden", "true");
+}
+
+/* ============ INIT ============ */
+document.getElementById("next-btn").addEventListener("click", next);
+document.getElementById("back-btn").addEventListener("click", back);
+document.getElementById("clear-filter").addEventListener("click", clearFilter);
+document.getElementById("about-trigger").addEventListener("click", toggleAbout);
+document.getElementById("about-close").addEventListener("click", closeAbout);
+document.getElementById("reader-close").addEventListener("click", closeReading);
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  // close Reader overlay on Escape (highest priority)
+  if (e.key === "Escape") {
+    const reader = document.getElementById("reader-overlay");
+    if (reader && reader.classList.contains("open")) {
+      closeReading();
+      return;
+    }
+    const panel = document.getElementById("about-panel");
+    if (panel && panel.classList.contains("open")) {
+      closeAbout();
+      return;
+    }
+  }
+  // skip nav when reader overlay is open
+  const reader = document.getElementById("reader-overlay");
+  if (reader && reader.classList.contains("open")) return;
+  if (e.key === "ArrowRight") next();
+  else if (e.key === "ArrowLeft") back();
+  else if (e.key === " " || e.key === "Enter") {
+    const overlay = document.getElementById("play-overlay");
+    if (overlay && !overlay.classList.contains("hidden")) {
+      e.preventDefault();
+      playCurrent();
+    }
+  }
+});
+
+setupGrid();
+renderTagList();
+renderReadingsList();
+buildOrder();
+renderCurrent();
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    setupGrid();
+    // if About is open, reposition it to match the new layout
+    const panel = document.getElementById("about-panel");
+    if (panel && panel.classList.contains("open")) {
+      positionAboutPanel();
+    }
+  }, 80);
+});
+</script>
+
+</body>
+</html>
